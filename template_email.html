@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Communication CloudExpertRemote</title>
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 0 auto;
+            background-color: #f4f4f4;
+        }
+        .email-container {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .header {
+            background-color: #2c7cb0;
+            color: white;
+            text-align: center;
+            padding: 20px;
+        }
+        .header h1 {
+            margin: 0;
+            font-size: 24px;
+        }
+        .content {
+            padding: 20px;
+        }
+        .footer {
+            background-color: #f1f1f1;
+            text-align: center;
+            padding: 15px;
+            font-size: 12px;
+        }
+        .contact-info {
+            margin-top: 15px;
+            border-top: 1px solid #e0e0e0;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="email-container">
+        <div class="header">
+            <h1>CloudExpertRemote</h1>
+            <p>Votre partenaire cloud expertise</p>
+        </div>
+        
+        <div class="content">
+            <h2>Nouveau Message Reçu</h2>
+            
+            <p><strong>Nom :</strong> {nom}</p>
+            <p><strong>Email :</strong> {email}</p>
+            <p><strong>Sujet :</strong> {sujet}</p>
+            
+            <div style="background-color: #f9f9f9; padding: 15px; border-radius: 5px; margin-top: 15px;">
+                <h3>Message :</h3>
+                <p>{message_contenu}</p>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>© 2024 CloudExpertRemote | Solutions Cloud Innovantes</p>
+            <div class="contact-info">
+                <p>📞 +00 00 00 00 00 | ✉️ contacts@cloudexpertremote.com</p>
+                <p>🌐 www.cloudexpertremote.com</p>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
