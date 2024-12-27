@@ -1382,23 +1382,49 @@ document.querySelectorAll('#applicationForm input, #applicationForm select, #app
   </script>
 
   <script>
-    // Form validation script
-    (function () {
-      'use strict';
-      window.addEventListener('load', function () {
-        var forms = document.getElementsByClassName('needs-validation');
-        var validation = Array.prototype.filter.call(forms, function (form) {
-          form.addEventListener('submit', function (event) {
-            if (form.checkValidity() === false) {
-              event.preventDefault();
-              event.stopPropagation();
-            }
-            form.classList.add('was-validated');
-          }, false);
-        });
-      }, false);
-    })();
-  </script>
+  // Validation du formulaire
+  (function () {
+    'use strict'
+    window.addEventListener('load', function () {
+      var forms = document.getElementsByClassName('needs-validation')
+      Array.prototype.filter.call(forms, function (form) {
+        form.addEventListener('submit', function (event) {
+          if (form.checkValidity() === false) {
+            event.preventDefault()
+            event.stopPropagation()
+          } else {
+            // Empêche l'envoi du formulaire pour l'AJAX
+            event.preventDefault();
+            sendFormData(form);
+          }
+          form.classList.add('was-validated')
+        }, false)
+      })
+    }, false)
+  })()
+
+  // Fonction pour envoyer les données via AJAX
+  function sendFormData(form) {
+    const formData = new FormData(form);
+
+    fetch('sendMail.php', {
+      method: 'POST',
+      body: formData,
+    })
+    .then(response => response.json())
+    .then(data => {
+      if (data.success) {
+        alert('Message envoyé avec succès!');
+      } else {
+        alert('Une erreur est survenue. Veuillez réessayer.');
+      }
+    })
+    .catch(error => {
+      alert('Erreur lors de l\'envoi du message.');
+      console.error(error);
+    });
+  }
+</script>
   <!-- FICHIERS JS ACCESSOIRES -->
   <script src="assets/vendor/purecounter/purecounter_vanilla.js"></script>
   <script src="assets/vendor/aos/aos.js"></script>
