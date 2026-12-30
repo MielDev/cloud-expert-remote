@@ -304,10 +304,11 @@
    */
   window.addEventListener('load', () => {
     AOS.init({
-      duration: 1000,
-      easing: 'ease-in-out',
+      duration: 500,
+      easing: 'ease-out',
       once: true,
-      mirror: false
+      mirror: false,
+      offset: 60
     })
   });
 
@@ -354,28 +355,26 @@
   });
 
   tl.from('.menu-bg span', {
-    duration: 1,
+    duration: 0.4,
     x: "100%",
-    stagger: 0.1,
+    stagger: 0.06,
     ease: 'Expo.easeInOut'
   });
 
-
-
   tl.from('.main-menu li a', {
-    duration: 1.5,
+    duration: 0.5,
     y: "100%",
-    stagger: 0.2,
+    stagger: 0.07,
     ease: 'Expo.easeInOut'
-  }, "-=0.5");
+  }, "-=0.3");
 
   tl.from('.social-links li', {
-    duration: 1,
+    duration: 0.4,
     y: "-100%",
     opacity: 0,
-    stagger: 0.1,
+    stagger: 0.05,
     ease: 'Expo.easeInOut'
-  }, "-=0.5");
+  }, "-=0.3");
 
 
 
@@ -387,23 +386,46 @@
 
   // Ajout d'un gestionnaire d'événements de clic au bouton
   menuToggle.addEventListener('click', function () {
-    // Alternance entre deux couleurs à chaque clic
     if (clickCount % 2 === 0) {
-      menuToggle.style.backgroundColor = 'black';  // Première couleur
-      menuToggle.style.color = '#ffff00';
+      menuToggle.style.backgroundColor = 'transparent';
+      menuToggle.style.color = '#007BFF';
+      menuToggle.style.borderColor = '#007BFF';
+      menuToggle.textContent = 'FERMER';
     } else {
-      menuToggle.style.backgroundColor = '#ffff00';   // Deuxième couleur
-      menuToggle.style.color = 'black';
+      menuToggle.style.backgroundColor = 'transparent';
+      menuToggle.style.color = '#fff';
+      menuToggle.style.borderColor = '#007BFF';
+      menuToggle.textContent = 'MENU';
     }
-
-    // Incrémentation du compteur de clics
     clickCount++;
-
     if (clickCount === 2) clickCount = 0;
   });
 
+  /* ===== THEME TOGGLE ===== */
+  const themeToggle = document.getElementById('themeToggle');
+  const themeIcon = document.getElementById('themeIcon');
+  const savedTheme = localStorage.getItem('theme') || 'dark';
+
+  function applyTheme(theme) {
+    if (theme === 'light') {
+      document.documentElement.setAttribute('data-theme', 'light');
+      themeIcon.className = 'bi bi-sun-fill';
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+      themeIcon.className = 'bi bi-moon-stars-fill';
+    }
+    localStorage.setItem('theme', theme);
+  }
+
+  applyTheme(savedTheme);
+
+  themeToggle.addEventListener('click', function () {
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'light' ? 'dark' : 'light');
+  });
+  /* ======================== */
+
   function scrollToTop() {
-    // Faire défiler vers le haut de la page
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
