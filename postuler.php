@@ -1,112 +1,52 @@
 <?php
-header('Content-Type: application/json');
+require __DIR__ . '/formulaires.php';
 
-$response = ['success' => false, 'message' => ''];
+const SUCCES = 'Votre candidature a été envoyée.';
+const AGE_MINIMUM = 18;
+const MOIS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
 
-// ── Rate limiting basique (1 soumission / 60s par IP) ──────────────────────
-session_start();
-$now = time();
-if (isset($_SESSION['last_apply']) && ($now - $_SESSION['last_apply']) < 60) {
-    $response['message'] = "Veuillez patienter avant de soumettre à nouveau.";
-    echo json_encode($response);
-    exit;
-}
+verifier_envoi('last_apply', SUCCES);
 
-if ($_SERVER["REQUEST_METHOD"] !== "POST") {
-    $response['message'] = "Méthode non autorisée.";
-    echo json_encode($response);
-    exit;
-}
-
-// ── Anti-spam honeypot (champ caché dans le formulaire) ───────────────────
-if (!empty($_POST['website'])) {
-    // Bot détecté : on fait semblant d'accepter
-    $response['success'] = true;
-    $response['message'] = "Votre candidature a été envoyée avec succès !";
-    echo json_encode($response);
-    exit;
-}
-
-// ── Champs obligatoires ───────────────────────────────────────────────────
-$required_fields = [
-    'first_name', 'last_name', 'email',
-    'birth_day', 'birth_month', 'birth_year',
-    'language', 'langue_chat', 'experience', 'about'
+$candidature = [
+    'first_name'  => lire_ligne('first_name', 80),
+    'last_name'   => lire_ligne('last_name', 80),
+    'birth_day'   => lire_ligne('birth_day', 2),
+    'birth_month' => lire_ligne('birth_month', 20),
+    'birth_year'  => lire_ligne('birth_year', 4),
+    'language'    => lire_ligne('language', 40),
+    'langue_chat' => lire_ligne('langue_chat', 40),
+    'experience'  => lire_ligne('experience', 10),
+    'about'       => lire_texte('about', 3000)
 ];
 
-foreach ($required_fields as $field) {
-    if (!isset($_POST[$field]) || empty(trim($_POST[$field]))) {
-        $response['message'] = "Le champ « $field » est manquant ou vide.";
-        echo json_encode($response);
-        exit;
-    }
+if (in_array('', $candidature, true)) {
+    repondre(false, 'Veuillez remplir tous les champs obligatoires.');
 }
 
-// ── Vérification de la case CGU côté serveur ─────────────────────────────
 if (empty($_POST['terms'])) {
-    $response['message'] = "Vous devez accepter les termes et conditions.";
-    echo json_encode($response);
-    exit;
+    repondre(false, 'Vous devez accepter les termes et conditions.');
 }
 
-// ── Nettoyage des données ─────────────────────────────────────────────────
-$first_name  = htmlspecialchars(trim($_POST['first_name']),  ENT_QUOTES, 'UTF-8');
-$last_name   = htmlspecialchars(trim($_POST['last_name']),   ENT_QUOTES, 'UTF-8');
-$email       = filter_var(trim($_POST['email']), FILTER_SANITIZE_EMAIL);
-$birth_day   = htmlspecialchars(trim($_POST['birth_day']),   ENT_QUOTES, 'UTF-8');
-$birth_month = htmlspecialchars(trim($_POST['birth_month']), ENT_QUOTES, 'UTF-8');
-$birth_year  = htmlspecialchars(trim($_POST['birth_year']),  ENT_QUOTES, 'UTF-8');
-$phone       = htmlspecialchars(trim($_POST['phone'] ?? ''), ENT_QUOTES, 'UTF-8');
-$language    = htmlspecialchars(trim($_POST['language']),    ENT_QUOTES, 'UTF-8');
-$langue_chat = htmlspecialchars(trim($_POST['langue_chat']), ENT_QUOTES, 'UTF-8');
-$experience  = htmlspecialchars(trim($_POST['experience']),  ENT_QUOTES, 'UTF-8');
-$about       = htmlspecialchars(trim($_POST['about']),       ENT_QUOTES, 'UTF-8');
+$jour  = (int) $candidature['birth_day'];
+$mois  = (int) array_search($candidature['birth_month'], MOIS, true) + 1;
+$annee = (int) $candidature['birth_year'];
 
-// ── Validation email ──────────────────────────────────────────────────────
-if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-    $response['message'] = "L'adresse email est invalide.";
-    echo json_encode($response);
-    exit;
+if (!in_array($candidature['birth_month'], MOIS, true) || $annee < 1900 || !checkdate($mois, $jour, $annee)) {
+    repondre(false, 'La date de naissance est invalide.');
 }
 
-// ── Chargement du template ────────────────────────────────────────────────
-$template_path = __DIR__ . '/template_candidature.html';
-if (!file_exists($template_path)) {
-    $response['message'] = "Le template HTML est introuvable.";
-    echo json_encode($response);
-    exit;
+if (new DateTimeImmutable("$annee-$mois-$jour") > new DateTimeImmutable('today -' . AGE_MINIMUM . ' years')) {
+    repondre(false, 'Il faut avoir au moins ' . AGE_MINIMUM . ' ans pour postuler.');
 }
 
-$message = file_get_contents($template_path);
+$candidature['email'] = lire_email();
+$candidature['phone'] = lire_ligne('phone', 40) ?: 'Non renseigné';
 
-$message = str_replace(
-    ['$first_name', '$last_name', '$email', '$birth_day',
-     '$birth_month', '$birth_year', '$phone', '$language',
-     '$langue_chat', '$experience', '$about'],
-    [$first_name, $last_name, $email, $birth_day,
-     $birth_month, $birth_year, $phone ?: 'Non renseigné', $language,
-     $langue_chat, $experience, nl2br($about)],
-    $message
+envoyer(
+    'template_candidature.html',
+    $candidature,
+    "Nouvelle candidature – {$candidature['first_name']} {$candidature['last_name']}",
+    $candidature['email'],
+    'last_apply',
+    SUCCES
 );
-
-// ── Envoi de l'email ──────────────────────────────────────────────────────
-$to      = "contacts@cloudexpertremote.com";
-$subject = "Nouvelle candidature – $first_name $last_name";
-
-$headers  = "MIME-Version: 1.0\r\n";
-$headers .= "Content-Type: text/html; charset=UTF-8\r\n";
-$headers .= "From: Cloud Expert Remote <no-reply@cloudexpertremote.com>\r\n";
-$headers .= "Reply-To: $first_name $last_name <$email>\r\n";
-$headers .= "X-Mailer: PHP/" . phpversion() . "\r\n";
-
-if (mail($to, $subject, $message, $headers)) {
-    $_SESSION['last_apply'] = $now;
-    $response['success'] = true;
-    $response['message'] = "Votre candidature a été envoyée avec succès !";
-} else {
-    $response['message'] = "Erreur lors de l'envoi. Veuillez réessayer.";
-}
-
-echo json_encode($response);
-exit;
-?>
